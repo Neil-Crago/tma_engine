@@ -275,7 +275,7 @@ impl IFS {
 
     /// Chooses a transformation index using a supplied RNG.
     pub fn choose_index<R: Rng + ?Sized>(&self, rng: &mut R) -> usize {
-        let r = rng.gen_range(0.0..1.0);
+        let r = rng.random_range(0.0..1.0);
 
         self.cumulative_probs
             .iter()
