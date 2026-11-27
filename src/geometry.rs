@@ -7,6 +7,8 @@ use std::ops::Mul;
 
 use rand::Rng;
 
+use crate::topology::{OrientedGraph, TopologyError};
+
 /// A point in 2D affine space.
 pub type Point = [f64; 2];
 
@@ -410,6 +412,19 @@ impl BranchNetwork {
         &self.edges
     }
 
+    /// Converts the generated rooted tree into a general oriented graph.
+    ///
+    /// Branch edges point from parent to child. Flow and capacity remain
+    /// separate scalar data rather than being implicitly treated as graph
+    /// conductance.
+    pub fn to_oriented_graph(&self) -> Result<OrientedGraph, TopologyError> {
+        let mut graph = OrientedGraph::with_vertices(self.nodes.len());
+        for edge in &self.edges {
+            graph.add_edge(edge.from, edge.to)?;
+        }
+        Ok(graph)
+    }
+
     /// Returns the number of nodes currently in the network.
     pub fn len(&self) -> usize {
         self.nodes.len()
@@ -673,5 +688,29 @@ mod tests {
         assert!(!summary.is_empty());
         assert!(summary[0].utilization >= 0.0);
         assert!(summary.iter().all(|entry| entry.capacity >= entry.flow));
+    }
+
+    #[test]
+    fn branch_network_converts_to_oriented_graph() {
+        let ifs = IFS::new(vec![
+            TMA::from_translation(1.0, 0.0).with_probability(0.5),
+            TMA::from_translation(-1.0, 0.0).with_probability(0.5),
+        ])
+        .expect("valid flow network");
+        let mut network = BranchNetwork::new([0.0, 0.0]);
+        network.grow_from_ifs(&ifs, &mut rand::thread_rng(), 2);
+
+        let graph = network
+            .to_oriented_graph()
+            .expect("branch network endpoints are valid");
+
+        assert_eq!(graph.vertex_count(), network.len());
+        assert_eq!(graph.edge_count(), network.edges().len());
+        assert_eq!(graph.connected_components(), 1);
+        assert_eq!(graph.cycle_rank(), 0);
+        for (branch_edge, graph_edge) in network.edges().iter().zip(graph.edges()) {
+            assert_eq!(graph_edge.source, branch_edge.from);
+            assert_eq!(graph_edge.target, branch_edge.to);
+        }
     }
 }

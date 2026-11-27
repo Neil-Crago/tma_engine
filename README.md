@@ -83,12 +83,14 @@ fn main() {
 The repository includes a few runnable examples, including visual and structural demonstrations:
 
 ```bash
-cargo run --example sierpinski
-cargo run --example barnsley_fern
-cargo run --example affine_compose
 cargo run --example vascular_branching
 cargo run --example network_flow
+cargo run --example topology_analysis
+cargo run --manifest-path examples/genfracs/Cargo.toml
 ```
+
+The final command runs the separate Sierpinski triangle and Barnsley fern
+rendering examples.
 
 The project also invites more general use cases, such as:
 
@@ -129,11 +131,21 @@ This translates well into real tasks such as:
 
 The crate is therefore best understood as a compact geometric substrate for recursive structure generation, with rendering as only one possible downstream interpretation.
 
-## Topology metrics and graph semantics
+## Oriented topology and non-visual analysis
 
-The branch layer is intentionally graph-like. A `BranchNetwork` keeps parent pointers, child relationships, depth, and carrying-capacity metadata so a generated structure can be treated as a small topological object instead of only a rendering artifact.
+`BranchNetwork` remains a rooted-tree generator. Its `to_oriented_graph` method
+projects that structure into an `OrientedGraph`, where edges have explicit
+orientation and values on vertices and edges can be treated as cochains.
 
-Typical graph operations look like this:
+The graph layer provides:
+
+- signed vertex-edge incidence;
+- boundary and coboundary operators;
+- connected-component and cycle-rank invariants;
+- combinatorial graph Laplacians;
+- conductance-weighted graph Laplacians.
+
+Typical non-visual analysis looks like this:
 
 ```rust
 use tma_engine::geometry::{BranchNetwork, IFS, TMA};
@@ -147,58 +159,55 @@ let ifs = IFS::new(vec![
 let mut network = BranchNetwork::new([0.0, 0.0]);
 network.grow_from_ifs(&ifs, &mut rand::thread_rng(), 2);
 
-let root_children = network.children_of(0);
-let visited = network.traverse_from(0);
-let summary = network.flow_summary();
+let graph = network.to_oriented_graph().expect("valid generated graph");
+let unit_edge_cochain = vec![1.0; graph.edge_count()];
+let signed_degree = graph.boundary(&unit_edge_cochain).expect("matching dimensions");
+let constant_potential = vec![1.0; graph.vertex_count()];
+let laplacian = graph
+    .laplacian(&constant_potential)
+    .expect("matching dimensions");
 
-assert!(!root_children.is_empty());
-assert!(visited.contains(&0));
-assert!(summary.iter().all(|entry| entry.capacity >= entry.flow));
+assert_eq!(graph.connected_components(), 1);
+assert_eq!(graph.cycle_rank(), 0);
+assert_eq!(signed_degree.iter().sum::<f64>(), 0.0);
+assert!(laplacian.iter().all(|value| value.abs() < f64::EPSILON));
 ```
 
-This makes the library useful for recursive branching, flow allocation, network morphology, and coarse geometric growth studies where the interesting object is the evolving topology rather than the final image.
+This example demonstrates a property of the incidence structure rather than
+testing how the generated points look. `flow` and `capacity` stored by
+`BranchNetwork` are generation metadata; they are not automatically treated as
+conductances or conserved transport.
 
-## Non-visual fractal examples
+Run the deterministic version with:
 
-The project is intentionally not limited to image generation. Two of the most useful examples are branch-like and flow-like structures that are meaningful as topological objects rather than rendered output.
+```bash
+cargo run --example topology_analysis
+```
 
-- `vascular_branching` explores hierarchical recursive branching and physical spacing.
-- `network_flow` models a weighted transport structure with aggregate flow and utilization.
+## The role of affine geometry and Hodge operators
 
-These examples are valuable when the question is not "how does this look?" but rather "how does this grow, distribute, and sustain itself across repeated local updates?"
+A `TMA` supplies geometric local rules, while `OrientedGraph` records which
+cells exist and how they are incident. The weighted Laplacian introduces a
+metric choice through explicit edge conductances.
 
-## Why it matters
+This separation matters because an affine matrix alone does not define a Hodge
+star. A full discrete Hodge operator also requires a cell complex, orientation,
+and compatible primal/dual inner products. The present graph layer is the
+algebraic foundation for that work; it does not claim that affine
+transformations are themselves topological invariants.
 
-This crate is intended for geometry-heavy tasks where transformation composition, probability-weighted iteration, and visual output all matter: fractal generation, procedural art, iterative geometry, and scientific visualization.
+## Non-visual fractals
 
-## Topology as a cousin
+The useful questions for recursively generated systems are often structural:
 
-The affine model in `TMA` is not merely a visual trick for drawing pretty shapes. It also behaves like a local coordinate update rule, which is conceptually close to how topological systems are modeled: a map that acts on a local patch while preserving the structure needed for repeated gluing, recursion, and self-similarity.
+- Does growth change the number of connected components?
+- How does the first cycle-space dimension grow?
+- Is an edge cochain divergence-free?
+- Which vertex potentials satisfy a weighted Laplace equation?
+- How do scaling rules affect lengths, conductances, and response?
 
-In that sense, `TMA` sits near the boundary between:
-
-- affine geometry
-- topological templates
-- iterative dynamical systems
-- recursive branching models
-
-A topological template can be thought of as a graph or atlas of local transformations. `TMA` gives a concrete, computable realization of those local rules. The difference is mostly one of emphasis: topology studies the invariants and connectivity, while `TMA` gives the practical algebra for composing, iterating, and evaluating those transforms in code.
-
-## Non-visual fractals are often more useful
-
-Purely visual fractals are compelling, but many of the most valuable fractal systems are not meant to be displayed as pictures at all.
-
-Examples include:
-
-- vascular and arterial branching networks
-- tree-like transport systems
-- recursive flow fields
-- habitat or resource diffusion patterns
-- local-to-global optimization structures
-
-These are better understood as distributions, growth rules, branching maps, or weighted adjacency systems. In those contexts, the interesting question is not "how does it look?" but rather "how does it scale, branch, aggregate, and resist failure under repeated iteration?"
-
-`TMA` is a useful substrate for exactly this class of problem: it offers a compact, robust language for describing repeated local transformations that can be used to simulate recursive branching, growth, and flow without committing to a specific visual representation.
+Images remain an optional projection of that generated structure, not its only
+meaning.
 
 ## Author
 
