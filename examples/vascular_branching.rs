@@ -20,7 +20,7 @@ fn build_branching_ifs() -> IFS {
 
 fn simulate_vascular_network(iterations: usize) -> Vec<BranchNode> {
     let ifs = build_branching_ifs();
-    let mut rng = rand::thread_rng();
+    let mut rng = rand::rng();
     let mut queue = VecDeque::from([BranchNode {
         point: [0.0, 0.0],
         depth: 0,

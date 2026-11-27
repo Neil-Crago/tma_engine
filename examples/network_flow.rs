@@ -21,7 +21,7 @@ fn build_flow_ifs() -> IFS {
 
 fn simulate_flow_network(iterations: usize) -> Vec<FlowNode> {
     let ifs = build_flow_ifs();
-    let mut rng = rand::thread_rng();
+    let mut rng = rand::rng();
     let mut queue = VecDeque::from([FlowNode {
         point: [0.0, 0.0],
         depth: 0,

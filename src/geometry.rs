@@ -291,7 +291,7 @@ impl IFS {
 
     /// Chooses a transformation using the thread-local RNG.
     pub fn choose_transformation_thread_rng(&self) -> &TMA {
-        let mut rng = rand::thread_rng();
+        let mut rng = rand::rng();
         self.choose_transformation(&mut rng)
     }
 
@@ -301,7 +301,7 @@ impl IFS {
         num_points: usize,
         warmup_iterations: usize,
     ) -> Vec<(Point, usize)> {
-        let mut rng = rand::thread_rng();
+        let mut rng = rand::rng();
         self.run_chaos_game_with_rng(num_points, warmup_iterations, &mut rng)
     }
 
@@ -614,7 +614,7 @@ mod tests {
         .expect("valid flow network");
 
         let mut network = BranchNetwork::new([0.0, 0.0]);
-        network.grow_from_ifs(&ifs, &mut rand::thread_rng(), 2);
+        network.grow_from_ifs(&ifs, &mut rand::rng(), 2);
 
         assert!(network.len() > 1);
         assert!(network.root().depth == 0);
@@ -629,7 +629,7 @@ mod tests {
         .expect("valid flow network");
 
         let mut network = BranchNetwork::new([0.0, 0.0]);
-        network.grow_from_ifs(&ifs, &mut rand::thread_rng(), 1);
+        network.grow_from_ifs(&ifs, &mut rand::rng(), 1);
 
         assert!(!network.edges().is_empty());
         assert!(network.edges()[0].to > network.edges()[0].from);
@@ -645,7 +645,7 @@ mod tests {
         .expect("valid flow network");
 
         let mut network = BranchNetwork::new([0.0, 0.0]);
-        network.grow_from_ifs(&ifs, &mut rand::thread_rng(), 1);
+        network.grow_from_ifs(&ifs, &mut rand::rng(), 1);
 
         assert!(network.max_depth() >= 1);
         assert!(network.total_flow() > 0.0);
@@ -661,7 +661,7 @@ mod tests {
         .expect("valid flow network");
 
         let mut network = BranchNetwork::new([0.0, 0.0]);
-        network.grow_from_ifs(&ifs, &mut rand::thread_rng(), 2);
+        network.grow_from_ifs(&ifs, &mut rand::rng(), 2);
 
         let root_children = network.children_of(0);
         assert!(!root_children.is_empty());
@@ -682,7 +682,7 @@ mod tests {
         .expect("valid flow network");
 
         let mut network = BranchNetwork::new([0.0, 0.0]);
-        network.grow_from_ifs(&ifs, &mut rand::thread_rng(), 2);
+        network.grow_from_ifs(&ifs, &mut rand::rng(), 2);
 
         let summary = network.flow_summary();
         assert!(!summary.is_empty());
@@ -698,7 +698,7 @@ mod tests {
         ])
         .expect("valid flow network");
         let mut network = BranchNetwork::new([0.0, 0.0]);
-        network.grow_from_ifs(&ifs, &mut rand::thread_rng(), 2);
+        network.grow_from_ifs(&ifs, &mut rand::rng(), 2);
 
         let graph = network
             .to_oriented_graph()

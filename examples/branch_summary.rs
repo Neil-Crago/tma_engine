@@ -11,7 +11,7 @@ fn build_branch_ifs() -> IFS {
 
 fn summarize_branches(depth_limit: usize) -> Vec<(usize, usize, f64, f64)> {
     let ifs = build_branch_ifs();
-    let mut rng = rand::thread_rng();
+    let mut rng = rand::rng();
     let mut network = BranchNetwork::new([0.0, 0.0]);
     network.grow_from_ifs(&ifs, &mut rng, depth_limit);
 
