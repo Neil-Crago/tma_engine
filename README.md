@@ -38,7 +38,7 @@ This separation is important. It keeps the engine useful for topology-aware, bra
 
 ```toml
 [dependencies]
-tma_engine = "0.2"
+tma_engine = "0.3.0"
 ```
 
 ## Quick example
